@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IMAGE TOOL</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0e0f;
+  --surface: #161618;
+  --surface2: #1e1e21;
+  --border: #2a2a2e;
+  --border2: #3a3a3f;
+  --accent: #e8ff47;
+  --text: #e8e8ea;
+  --text-muted: #6b6b72;
+  --text-dim: #3d3d42;
+  --green: #3ddc84;
+  --red: #ff5f57;
+  --blue: #4a9eff;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Sans JP', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+  padding: 2.5rem 1.5rem 4rem;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.container {
+  max-width: 780px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+  animation: fadeUp 0.4s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Header ── */
+.header {
+  display: flex; align-items: baseline; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1rem; margin-bottom: 2rem;
+}
+.header-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px; font-weight: 600;
+  letter-spacing: 0.2em; color: var(--accent);
+}
+.header-sub {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; color: var(--text-muted);
+}
+
+/* ── Drop zone ── */
+.drop-zone {
+  border: 1.5px dashed var(--border2);
+  border-radius: 6px;
+  padding: 3rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  background: var(--surface);
+  transition: border-color 0.2s, background 0.2s;
+  margin-bottom: 1.5rem;
+}
+.drop-zone::after {
+  content: '';
+  position: absolute;
+  top: 10px; left: 10px;
+  width: 18px; height: 18px;
+  border-top: 1.5px solid var(--accent);
+  border-left: 1.5px solid var(--accent);
+  pointer-events: none;
+}
+.drop-zone .corner-br {
+  position: absolute; bottom: 10px; right: 10px;
+  width: 18px; height: 18px;
+  border-bottom: 1.5px solid var(--accent);
+  border-right: 1.5px solid var(--accent);
+}
+.drop-zone.drag-over {
+  border-color: var(--accent);
+  background: #1a1a12;
+}
+.drop-zone input[type="file"] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  width: 100%; height: 100%;
+}
+.drop-icon { font-size: 40px; display: block; margin-bottom: 12px; color: var(--text-muted); }
+.drop-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 14px; font-weight: 500;
+  color: var(--text); margin-bottom: 6px;
+}
+.drop-sub { font-size: 12px; color: var(--text-muted); line-height: 1.7; }
+.drop-sub em { color: var(--accent); font-style: normal; font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+
+/* ── Controls ── */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.control-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 14px 16px;
+}
+.control-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--text-muted); margin-bottom: 10px;
+  display: block;
+}
+
+select, input[type="range"] {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  padding: 7px 10px;
+  outline: none;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+select:focus, input[type="range"]:focus { border-color: var(--accent); }
+
+input[type="range"] {
+  padding: 0;
+  height: 4px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.range-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 4px;
+}
+.range-val {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 18px; font-weight: 600;
+  color: var(--accent);
+}
+
+.resize-inputs {
+  display: flex; gap: 8px; align-items: center;
+}
+.resize-inputs input[type="number"] {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  padding: 7px 8px;
+  outline: none;
+  width: 100%;
+  transition: border-color 0.15s;
+}
+.resize-inputs input[type="number"]:focus { border-color: var(--accent); }
+.resize-sep { color: var(--text-dim); font-size: 12px; }
+
+/* ── File grid ── */
+.file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.file-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  animation: slideIn 0.2s ease both;
+  position: relative;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.file-preview {
+  width: 100%; height: 140px;
+  object-fit: cover;
+  display: block;
+  background: var(--surface2);
+}
+
+.file-body { padding: 10px 12px; }
+
+.file-name {
+  font-size: 12px; font-weight: 500;
+  color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-bottom: 5px;
+}
+
+.file-sizes {
+  display: flex; align-items: center; gap: 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; color: var(--text-muted);
+}
+
+.size-arrow { color: var(--text-dim); }
+.size-after { color: var(--green); font-weight: 600; }
+.size-ratio {
+  margin-left: auto;
+  font-size: 10px; font-weight: 600;
+  padding: 1px 6px; border-radius: 2px;
+  background: rgba(61,220,132,0.12);
+  color: var(--green);
+}
+
+.file-progress {
+  height: 2px; background: var(--border);
+  margin: 0; overflow: hidden;
+}
+.file-progress-fill {
+  height: 100%; background: var(--accent);
+  transition: width 0.2s;
+}
+
+.remove-btn {
+  position: absolute; top: 6px; right: 6px;
+  background: rgba(14,14,15,0.8);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text-muted);
+  width: 24px; height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 12px;
+  transition: color 0.15s, background 0.15s;
+  font-family: monospace;
+}
+.remove-btn:hover { color: var(--red); background: rgba(255,95,87,0.15); }
+
+.status-badge {
+  position: absolute; top: 6px; left: 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 2px;
+}
+.badge-done { background: rgba(61,220,132,0.18); color: var(--green); }
+.badge-processing { background: rgba(232,255,71,0.15); color: var(--accent); }
+.badge-error { background: rgba(255,95,87,0.15); color: var(--red); }
+
+/* ── Action bar ── */
+.action-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.action-left {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.btn-group { display: flex; gap: 10px; }
+
+.btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 10px 20px; border-radius: 3px;
+  border: none; cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--text-muted);
+}
+.btn-ghost:hover { color: var(--text); background: var(--surface2); }
+
+.btn-primary {
+  background: var(--accent); color: #0e0e0f;
+}
+.btn-primary:hover { background: #d4eb1e; transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled {
+  background: var(--border); color: var(--text-dim);
+  cursor: not-allowed; transform: none;
+}
+
+.btn-dl {
+  background: var(--green); color: #0e0e0f;
+}
+.btn-dl:hover { background: #2bc972; transform: translateY(-1px); }
+
+/* ── Toast ── */
+.toast {
+  position: fixed; bottom: 2rem; right: 2rem;
+  background: var(--surface2);
+  border: 1px solid var(--green);
+  border-radius: 4px;
+  padding: 11px 18px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; color: var(--green);
+  letter-spacing: 0.06em;
+  transform: translateY(60px); opacity: 0;
+  transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  z-index: 100;
+  display: flex; align-items: center; gap: 8px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.err { border-color: var(--red); color: var(--red); }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <span class="header-title">// IMAGE_TOOL</span>
+    <span class="header-sub">compress · convert · resize · browser-only</span>
+  </div>
+
+  <!-- Drop zone -->
+  <div class="drop-zone" id="dropZone">
+    <div class="corner-br"></div>
+    <input type="file" id="fileInput" multiple accept="image/*">
+    <span class="drop-icon">🖼</span>
+    <div class="drop-title">画像をドロップ</div>
+    <div class="drop-sub">
+      または <em>クリックして選択</em><br>
+      JPG · PNG · GIF · WebP · BMP · AVIF 対応
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls" id="controls">
+    <div class="control-block">
+      <span class="control-label">出力フォーマット</span>
+      <select id="formatSelect">
+        <option value="image/jpeg">JPEG</option>
+        <option value="image/png">PNG</option>
+        <option value="image/webp" selected>WebP</option>
+        <option value="image/avif">AVIF</option>
+      </select>
+    </div>
+
+    <div class="control-block">
+      <span class="control-label">品質</span>
+      <div class="range-row">
+        <span style="font-size:11px;color:var(--text-muted)">低 → 高</span>
+        <span class="range-val" id="qualityVal">82%</span>
+      </div>
+      <input type="range" id="qualityRange" min="10" max="100" value="82">
+    </div>
+
+    <div class="control-block">
+      <span class="control-label">リサイズ（px）</span>
+      <div class="resize-inputs">
+        <input type="number" id="resizeW" placeholder="幅" min="1" max="8000">
+        <span class="resize-sep">×</span>
+        <input type="number" id="resizeH" placeholder="高さ" min="1" max="8000">
+      </div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:6px">空欄＝元サイズを維持</div>
+    </div>
+  </div>
+
+  <!-- File grid -->
+  <div class="file-grid" id="fileGrid"></div>
+
+  <!-- Action bar -->
+  <div class="action-bar" id="actionBar" style="display:none">
+    <div class="action-left" id="actionInfo"></div>
+    <div class="btn-group">
+      <button class="btn btn-ghost" onclick="clearAll()">CLEAR</button>
+      <button class="btn btn-primary" id="processBtn" onclick="processAll()">CONVERT →</button>
+      <button class="btn btn-dl hidden" id="downloadAllBtn" onclick="downloadAll()">↓ ALL ZIP</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">
+  <span id="toastIcon">✓</span>
+  <span id="toastMsg"></span>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const dropZone   = document.getElementById('dropZone');
+const fileInput  = document.getElementById('fileInput');
+const fileGrid   = document.getElementById('fileGrid');
+const actionBar  = document.getElementById('actionBar');
+const actionInfo = document.getElementById('actionInfo');
+const processBtn = document.getElementById('processBtn');
+const dlAllBtn   = document.getElementById('downloadAllBtn');
+const qualityRange = document.getElementById('qualityRange');
+const qualityVal   = document.getElementById('qualityVal');
+
+let items = []; // { id, file, originalSize, blob, outputSize, status, url }
+let idCtr = 0;
+
+// ── Quality slider ─────────────────────────────────────
+qualityRange.addEventListener('input', () => {
+  qualityVal.textContent = qualityRange.value + '%';
+});
+
+// ── Drag & Drop ────────────────────────────────────────
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+['dragleave','dragend'].forEach(ev => dropZone.addEventListener(ev, () => dropZone.classList.remove('drag-over')));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); addFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
+
+// ── Add files ──────────────────────────────────────────
+function addFiles(files) {
+  for (const f of files) {
+    if (!f.type.startsWith('image/')) { showToast(f.name + ' は画像ではありません', 'err'); continue; }
+    const id = ++idCtr;
+    items.push({ id, file: f, originalSize: f.size, blob: null, outputSize: null, status: 'pending', url: null });
+    renderCard(id);
+  }
+  refreshBar();
+}
+
+// ── Render a card ──────────────────────────────────────
+function renderCard(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+
+  // Remove existing
+  const old = document.getElementById('card-' + id);
+  if (old) old.remove();
+
+  const card = document.createElement('div');
+  card.className = 'file-card';
+  card.id = 'card-' + id;
+
+  const previewUrl = URL.createObjectURL(item.file);
+
+  let sizeLine = `<span>${fmt(item.originalSize)}</span>`;
+  if (item.outputSize) {
+    const ratio = Math.round((1 - item.outputSize / item.originalSize) * 100);
+    sizeLine += `<span class="size-arrow">→</span><span class="size-after">${fmt(item.outputSize)}</span>`;
+    if (ratio > 0) sizeLine += `<span class="size-ratio">-${ratio}%</span>`;
+    else           sizeLine += `<span class="size-ratio" style="background:rgba(255,95,87,0.12);color:var(--red)">+${Math.abs(ratio)}%</span>`;
+  }
+
+  let badge = '';
+  if (item.status === 'done')       badge = `<div class="status-badge badge-done">DONE</div>`;
+  if (item.status === 'processing') badge = `<div class="status-badge badge-processing">PROCESSING</div>`;
+  if (item.status === 'error')      badge = `<div class="status-badge badge-error">ERROR</div>`;
+
+  card.innerHTML = `
+    <img class="file-preview" src="${previewUrl}" alt="${item.file.name}">
+    <div class="file-progress"><div class="file-progress-fill" id="prog-${id}" style="width:${item.status==='done'?100:0}%"></div></div>
+    ${badge}
+    <button class="remove-btn" onclick="removeItem(${id})" title="削除">✕</button>
+    <div class="file-body">
+      <div class="file-name" title="${item.file.name}">${item.file.name}</div>
+      <div class="file-sizes" id="sizes-${id}">${sizeLine}</div>
+      ${item.status === 'done' ? `<button onclick="downloadOne(${id})" style="margin-top:8px;width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:3px;color:var(--green);font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;letter-spacing:0.08em;padding:6px;cursor:pointer;text-transform:uppercase;">↓ ダウンロード</button>` : ''}
+    </div>
+  `;
+
+  fileGrid.appendChild(card);
+}
+
+// ── Process all ────────────────────────────────────────
+async function processAll() {
+  const format  = document.getElementById('formatSelect').value;
+  const quality = parseInt(qualityRange.value) / 100;
+  const maxW    = parseInt(document.getElementById('resizeW').value) || null;
+  const maxH    = parseInt(document.getElementById('resizeH').value) || null;
+
+  processBtn.disabled = true;
+  processBtn.textContent = 'PROCESSING...';
+
+  for (const item of items) {
+    if (item.status === 'done') continue;
+    item.status = 'processing';
+    renderCard(item.id);
+
+    try {
+      const blob = await convertImage(item.file, format, quality, maxW, maxH);
+      item.blob = blob;
+      item.outputSize = blob.size;
+      item.status = 'done';
+      item.url = URL.createObjectURL(blob);
+    } catch (e) {
+      item.status = 'error';
+    }
+    renderCard(item.id);
+  }
+
+  processBtn.disabled = false;
+  processBtn.textContent = 'CONVERT →';
+  dlAllBtn.classList.remove('hidden');
+  refreshBar();
+  showToast('変換完了！');
+}
+
+// ── Core: convert image ────────────────────────────────
+function convertImage(file, format, quality, maxW, maxH) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = img.naturalWidth;
+      let h = img.naturalHeight;
+
+      if (maxW && maxH) { w = maxW; h = maxH; }
+      else if (maxW)    { h = Math.round(h * maxW / w); w = maxW; }
+      else if (maxH)    { w = Math.round(w * maxH / h); h = maxH; }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // White bg for JPEG (no alpha)
+      if (format === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      ctx.drawImage(img, 0, 0, w, h);
+
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('変換失敗'));
+      }, format, quality);
+    };
+    img.onerror = () => reject(new Error('読み込み失敗'));
+    img.src = url;
+  });
+}
+
+// ── Download one ───────────────────────────────────────
+function downloadOne(id) {
+  const item = items.find(i => i.id === id);
+  if (!item?.url) return;
+  const ext = extFromMime(document.getElementById('formatSelect').value);
+  const base = item.file.name.replace(/\.[^.]+$/, '');
+  const a = document.createElement('a');
+  a.href = item.url;
+  a.download = base + '_converted.' + ext;
+  a.click();
+}
+
+// ── Download all as ZIP ────────────────────────────────
+async function downloadAll() {
+  const done = items.filter(i => i.status === 'done' && i.blob);
+  if (!done.length) return;
+  const zip = new JSZip();
+  const ext = extFromMime(document.getElementById('formatSelect').value);
+  for (const item of done) {
+    const base = item.file.name.replace(/\.[^.]+$/, '');
+    zip.file(base + '_converted.' + ext, item.blob);
+  }
+  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(zipBlob);
+  a.download = 'images_converted.zip';
+  a.click();
+  showToast('ZIPをダウンロード中...');
+}
+
+// ── Remove & Clear ─────────────────────────────────────
+function removeItem(id) {
+  items = items.filter(i => i.id !== id);
+  const card = document.getElementById('card-' + id);
+  if (card) card.remove();
+  refreshBar();
+}
+
+function clearAll() {
+  items = [];
+  fileGrid.innerHTML = '';
+  dlAllBtn.classList.add('hidden');
+  refreshBar();
+}
+
+// ── Refresh action bar ─────────────────────────────────
+function refreshBar() {
+  if (items.length === 0) { actionBar.style.display = 'none'; return; }
+  actionBar.style.display = 'flex';
+
+  const total    = items.length;
+  const done     = items.filter(i => i.status === 'done').length;
+  const origSum  = items.filter(i => i.originalSize).reduce((s,i) => s+i.originalSize, 0);
+  const outSum   = items.filter(i => i.outputSize).reduce((s,i) => s+i.outputSize, 0);
+
+  let info = `${total} 枚のファイル`;
+  if (done > 0) {
+    const saved = origSum - outSum;
+    info += `<br>${done} 枚変換済 · 節約 ${fmt(saved > 0 ? saved : 0)}`;
+  }
+  actionInfo.innerHTML = info;
+}
+
+// ── Helpers ────────────────────────────────────────────
+function fmt(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+  return (b/1024/1024).toFixed(2) + ' MB';
+}
+
+function extFromMime(mime) {
+  return { 'image/jpeg':'jpg', 'image/png':'png', 'image/webp':'webp', 'image/avif':'avif' }[mime] || 'img';
+}
+
+let toastTimer;
+function showToast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  const m = document.getElementById('toastMsg');
+  const i = document.getElementById('toastIcon');
+  m.textContent = msg;
+  t.classList.remove('err');
+  if (type === 'err') { t.classList.add('err'); i.textContent = '✕'; }
+  else { i.textContent = '✓'; }
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>
